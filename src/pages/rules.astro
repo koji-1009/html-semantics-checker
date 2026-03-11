@@ -1,0 +1,52 @@
+---
+import { CHECK_RULES } from "@/features/html-check/rules";
+import Layout from "@/shared/layout/PublicLayout.astro";
+
+export const prerender = true;
+
+const categories = [
+	{ key: "element-choice", label: "Element Choice" },
+	{ key: "structure", label: "Structure" },
+	{ key: "forms", label: "Forms" },
+	{ key: "accessibility", label: "Accessibility" },
+	{ key: "semantics", label: "Semantics" },
+] as const;
+---
+
+<Layout title="Check Rules" description="The 10 rules used by HTML Semantics Checker, organized by category with rationale for each check.">
+  <h1 class="mb-6 text-3xl font-bold">Check Rules</h1>
+  <p class="mb-8 text-gray-600">
+    These are the rules used to analyze your HTML. Each rule checks for common semantics issues.
+  </p>
+
+  {categories.map((cat) => {
+    const rules = CHECK_RULES.filter((r) => r.category === cat.key);
+    return rules.length > 0 ? (
+      <section class="mb-8">
+        <h2 class="mb-4 text-xl font-semibold">{cat.label}</h2>
+        <div class="space-y-3">
+          {rules.map((rule) => (
+            <div class="rounded-md border border-gray-200 bg-white p-4">
+              <div class="flex items-center gap-2">
+                <span
+                  class={`rounded px-1.5 py-0.5 text-xs font-medium uppercase ${
+                    rule.severity === "error"
+                      ? "bg-red-100 text-red-700"
+                      : rule.severity === "warning"
+                        ? "bg-amber-100 text-amber-700"
+                        : "bg-blue-100 text-blue-700"
+                  }`}
+                >
+                  {rule.severity}
+                </span>
+                <code class="text-sm font-medium">{rule.id}</code>
+              </div>
+              <p class="mt-2 font-medium">{rule.description}</p>
+              <p class="mt-1 text-sm text-gray-600">{rule.rationale}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    ) : null;
+  })}
+</Layout>

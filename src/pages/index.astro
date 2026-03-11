@@ -1,0 +1,128 @@
+---
+import HtmlAnalyzer from "@/features/html-check/components/HtmlAnalyzer";
+import ResultList from "@/features/html-check/components/ResultList.astro";
+import { analyzeHtml } from "@/features/html-check/data/analyzer";
+import { HTML_SAMPLES } from "@/features/html-check/samples";
+import type { CheckResult } from "@/features/html-check/types";
+import Layout from "@/shared/layout/PublicLayout.astro";
+
+const base = import.meta.env.BASE_URL;
+const MAX_INPUT = 50_000;
+
+let results: CheckResult[] = [];
+let input = "";
+
+if (Astro.request.method === "POST") {
+	const formData = await Astro.request.formData();
+	input = (formData.get("html")?.toString() ?? "").slice(0, MAX_INPUT);
+	await Astro.session.set("checkerInput", input);
+	return Astro.redirect(base);
+}
+
+const savedInput = await Astro.session.get("checkerInput");
+if (savedInput) {
+	input = savedInput;
+	await Astro.session.delete("checkerInput");
+	results = analyzeHtml(input);
+}
+
+const hasResults = results.length > 0;
+---
+
+<Layout title="HTML Semantics Checker">
+  <div class="mb-8">
+    <h1 class="text-3xl font-bold">HTML Semantics Checker</h1>
+    <p class="mt-2 text-gray-700">
+      Paste HTML to check for semantics issues. Results link to tag reference pages.
+    </p>
+  </div>
+
+  <!-- Layer 1: fully functional without JS -->
+  <section class="mb-10">
+    <h2 class="mb-3 text-lg font-semibold">HTML Check</h2>
+
+    <!-- Sample selector: CSS-only radio tabs -->
+    <fieldset class="mb-4">
+      <legend class="mb-2 text-sm font-medium text-gray-700">Try a sample:</legend>
+      <div class="flex flex-wrap gap-2">
+        {HTML_SAMPLES.map((sample) => (
+          <form method="POST" class="contents">
+            <input type="hidden" name="html" value={sample.html} />
+            <button
+              type="submit"
+              class="rounded-full border border-gray-300 bg-white px-3 py-1 text-sm text-gray-700 transition-colors hover:bg-gray-50 hover:border-gray-400"
+              title={sample.description}
+            >
+              {sample.label}
+            </button>
+          </form>
+        ))}
+      </div>
+    </fieldset>
+
+    <div class="grid gap-4 lg:grid-cols-2">
+      <div>
+        <form method="POST">
+          <label for="html-input" class="mb-1.5 block text-sm font-medium text-gray-700">
+            Paste your HTML
+          </label>
+          <textarea
+            id="html-input"
+            name="html"
+            rows={14}
+            required
+            maxlength={MAX_INPUT}
+            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-sm shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none"
+            placeholder="<div onclick='doSomething()'>Click me</div>"
+          >{input}</textarea>
+          <div class="mt-2 flex gap-2">
+            <button
+              type="submit"
+              class="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none"
+            >
+              Check
+            </button>
+            <a
+              href={base}
+              class="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50"
+            >
+              Clear
+            </a>
+          </div>
+        </form>
+      </div>
+
+      <div>
+        {hasResults ? (
+          <div>
+            <p class="mb-1.5 text-sm font-medium text-gray-700">Preview</p>
+            <iframe
+              srcdoc={input}
+              sandbox=""
+              title="HTML Preview"
+              width="100%"
+              height="200"
+              class="mb-4 w-full rounded-md border border-gray-300 bg-white"
+            ></iframe>
+            <ResultList results={results} />
+          </div>
+        ) : (
+          <div class="flex h-full items-center justify-center rounded-md border-2 border-dashed border-gray-200 p-8">
+            <p class="text-sm text-gray-600">Results will appear here after checking.</p>
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+
+  <!-- Layer 4: if broken, Layer 1 still works -->
+  <section class="border-t border-gray-200 pt-8">
+    <div class="mb-4">
+      <h2 class="text-lg font-semibold">Real-time Analysis</h2>
+      <p class="mt-1 text-sm text-gray-600">
+        JavaScript-powered live analysis with DOM tree visualization.
+      </p>
+    </div>
+    <HtmlAnalyzer client:idle initialHtml={input} samples={HTML_SAMPLES} />
+  </section>
+</Layout>

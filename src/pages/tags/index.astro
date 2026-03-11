@@ -1,0 +1,79 @@
+---
+import { getCollection } from "astro:content";
+import { TAG_CATEGORIES } from "@/features/html-check/tag-categories";
+import Layout from "@/shared/layout/PublicLayout.astro";
+
+const tags = await getCollection("tags");
+const base = import.meta.env.BASE_URL;
+
+const activeCategory = Astro.url.searchParams.get("category");
+const isValidCategory = TAG_CATEGORIES.some((c) => c.key === activeCategory);
+const displayCategories = isValidCategory
+	? TAG_CATEGORIES.filter((c) => c.key === activeCategory)
+	: TAG_CATEGORIES;
+---
+
+<Layout title="Tag Reference" description="HTML element reference with usage guides, correct examples, and decision criteria for semantic markup.">
+  <h1 class="mb-2 text-3xl font-bold">Tag Reference</h1>
+  <p class="mb-6 text-gray-600">
+    Learn about HTML elements, their semantics, and when to use them.
+  </p>
+
+  <nav class="mb-8 flex flex-wrap items-center gap-2" aria-label="Category filter">
+    <span class="text-sm font-medium text-gray-700">Filter:</span>
+    <a
+      href={`${base}/tags/`}
+      class={`rounded-full border px-3 py-1 text-sm transition-colors ${
+        !activeCategory
+          ? "border-gray-900 bg-gray-900 text-white"
+          : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
+      }`}
+    >
+      All
+    </a>
+    {TAG_CATEGORIES.map((cat) => (
+      <a
+        href={`${base}/tags/?category=${cat.key}`}
+        class={`rounded-full border px-3 py-1 text-sm transition-colors ${
+          activeCategory === cat.key
+            ? "border-gray-900 bg-gray-900 text-white"
+            : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
+        }`}
+      >
+        {cat.label}
+      </a>
+    ))}
+  </nav>
+
+  <div class="space-y-8">
+    {displayCategories.map((cat) => {
+      const catTags = tags.filter((t) => t.data.category === cat.key);
+      return catTags.length > 0 ? (
+        <section>
+          <div class="mb-3 flex items-center gap-2">
+            <span class={`rounded-full px-2.5 py-0.5 text-xs font-medium ${cat.badge}`}>
+              {cat.label}
+            </span>
+            <span class="text-sm text-gray-600">{cat.description}</span>
+          </div>
+          <div class="grid gap-3 sm:grid-cols-2">
+            {catTags.map((t) => (
+              <a
+                href={`${base}/tags/${t.id}`}
+                class={`block rounded-lg border p-4 transition-shadow hover:shadow-md ${cat.color}`}
+              >
+                <code class="text-lg font-bold">&lt;{t.data.tag}&gt;</code>
+                <p class="mt-1.5 text-sm leading-relaxed text-gray-700">{t.data.summary}</p>
+                {t.data.relatedTags && t.data.relatedTags.length > 0 && (
+                  <p class="mt-2 text-xs text-gray-600">
+                    Related: {t.data.relatedTags.map((rt: string) => `<${rt}>`).join(", ")}
+                  </p>
+                )}
+              </a>
+            ))}
+          </div>
+        </section>
+      ) : null;
+    })}
+  </div>
+</Layout>

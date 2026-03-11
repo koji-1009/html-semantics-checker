@@ -1,0 +1,19 @@
+---
+import Layout from "@/shared/layout/PublicLayout.astro";
+
+const base = import.meta.env.BASE_URL;
+---
+
+<Layout title="Server Error">
+  <div class="flex flex-col items-center justify-center py-20 text-center">
+    <p class="text-6xl font-bold text-gray-300">500</p>
+    <h1 class="mt-4 text-2xl font-bold">Something went wrong</h1>
+    <p class="mt-2 text-gray-600">An unexpected error occurred. Please try again later.</p>
+    <a
+      href={base}
+      class="mt-6 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+    >
+      Back to Checker
+    </a>
+  </div>
+</Layout>
